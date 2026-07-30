@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unduh Skrip Instan</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #0f172a; color: white; margin: 0; }
+        .card { padding: 32px; background: #1e293b; border-radius: 12px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3); text-align: center; max-width: 400px; width: 90%; }
+        .btn { display: inline-block; padding: 14px 28px; background-color: #10b981; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; cursor: pointer; border: none; font-size: 16px; transition: background 0.2s; }
+        .btn:hover { background-color: #059669; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Skrip Unduhan Siap</h2>
+    <p style="color: #94a3b8; margin-bottom: 24px;">Klik tombol di bawah ini untuk langsung menyimpan file skrip ke perangkat Anda.</p>
+    
+    <!-- Tombol yang memicu fungsi paksa unduh JavaScript -->
+    <button onclick="unduhSkripLangsung()" class="btn">Download File Sekarang</button>
+</div>
+
+<script>
+function unduhSkripLangsung() {
+    // 1. Tulis isi teks skrip/data Anda di dalam tanda kutip di bawah ini
+    const isiSkrip = "@echo off
+:: Memastikan skrip berjalan dengan hak akses Administrator
+set "params=%*"
+cd /d "%~dp0" && fsutil dirty query %systemdrive% >nul 2>&1 || (
+    echo Mengonfirmasi hak akses Administrator...
+    echo Set UAC = CreateObject^("Shell.Application"^) > "%temp%\getadmin.vbs"
+    echo UAC.ShellExecute "cmd.exe", "/c """"%~f0"""" %params%", "", "runas", 1 >> "%temp%\getadmin.vbs"
+    "%temp%\getadmin.vbs"
+    del "%temp%\getadmin.vbs"
+    exit /b
+)
+
+:: 1. Menghentikan proses target (Menggantikan loop target & match wildcard)
+set "Targets=GSDog hm-gs-proxy ACE-Tray Vanguard SGuard CloudGamingDesktop LinkeLauncher QMProxy GameGuard tencent wrapper shell protect anti gs qgame DispatchMonitor GameServer"
+for %%T in (%Targets%) do (
+    taskkill /F /IM "%%T.exe" >nul 2>&1
+)
+
+:: Menghentikan proses berdasarkan pencarian kata (Wildcard match)
+for /f "tokens=2 delims=," %%A in ('tasklist /nh /fo csv') do (
+    echo %%A | findstr /I "Cloud Linke QMProxy GameGuard tencent wrapper" >nul && (
+        taskkill /F /PID %%A >nul 2>&1
+    )
+)
+
+:: 2. Memulihkan Kebijakan Explorer di Registri (Set nilai ke 0)
+set "PolicyPath=HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer"
+set "Keys=NoDrives NoViewOnDrive NoRun NoWinKeys NoControlPanel NoSetFolders"
+for %%K in (%Keys%) do (
+    reg add "%PolicyPath%" /v "%%K" /t REG_DWORD /d 0 /f >nul 2>&1
+)
+
+:: 3. Menghapus folder Kebijakan (Policies) di Registri
+reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies" /f >nul 2>&1
+reg delete "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies" /f >nul 2>&1
+
+:: 4. Me-restart Windows Explorer
+taskkill /F /IM "explorer_server.exe" >nul 2>&1
+taskkill /F /IM "TaskBarFider.exe" >nul 2>&1
+taskkill /F /IM "explorer.exe" >nul 2>&1
+start explorer.exe
+
+:: 5. Memperbarui Ikon dan Pengaturan Pengguna
+ie4uinit.exe -show
+ie4uinit.exe -ClearIconCache
+ie4uinit.exe -user
+
+:: 6. Menjalankan Google Chrome tanpa Sandbox dan Proxy
+if exist "C:\Program Files\Google\Chrome\Application\chrome.exe" (
+    start "" "C:\Program Files\Google\Chrome\Application\chrome.exe" --proxy-server="direct://" --dns-over-https="https://8.8.8.8/dns-query" --no-sandbox
+) else if exist "C:\Program Files (x86)\Google\Chrome\Application\chrome.exe" (
+    start "" "C:\Program Files (x86)\Google\Chrome\Application\chrome.exe" --proxy-server="direct://" --dns-over-https="https://8.8.8.8/dns-query" --no-sandbox
+)
+
+:: 7. Mengatur Power Scheme (Mencegah Monitor & PC Sleep)
+powercfg -change -monitor-timeout-ac 0
+powercfg -change -standby-timeout-ac 0
+
+:: 8. Loop Tanpa Batas untuk Menekan Tombol F15 (Mencegah Idle)
+echo Menjalankan simulasi penekanan tombol F15 setiap 10 detik...
+echo Tekan [CTRL + C] di jendela CMD ini untuk berhenti.
+:loop
+powershell -NoProfile -Command "$wsh = New-Object -ComObject WScript.Shell; $wsh.SendKeys('{F15}')"
+timeout /t 10 /nobreak >nul
+goto loop
+.";
+    
+    // 2. Mengubah teks menjadi objek Blob (Binary Large Object) di memori browser
+    const blob = new Blob([isiSkrip], { type: "text/plain" });
+    
+    // 3. Membuat URL lokal palsu untuk memicu file biner
+    const linkPalsu = document.createElement("a");
+    linkPalsu.href = URL.createObjectURL(blob);
+    
+    // 4. Tentukan nama file hasil download beserta ekensinya (misal: .txt atau .conf)
+    linkPalsu.download = "bb.bat"; 
+    
+    // 5. Eksekusi unduhan instan tanpa dialihkan ke halaman lain
+    document.body.appendChild(linkPalsu);
+    linkPalsu.click();
+    
+    // 6. Bersihkan memori browser setelah selesai
+    document.body.removeChild(linkPalsu);
+    URL.revokeObjectURL(linkPalsu.href);
+}
+</script>
+
+</body>
+</html>
