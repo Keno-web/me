@@ -1,0 +1,30 @@
+name: Analisa APK GTA
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  analisa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unduh dan bongkar
+        run: |
+          sudo apt-get update && sudo apt-get install -y apktool
+          curl -fSL -o app.apk https://github.com/Keno-web/me/releases/download/Gta/GTAV-androidfix-16.apk
+          mkdir -p laporan
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt | sort -V | tail -1)
+          { ls -l app.apk; sha256sum app.apk; $AAPT dump badging app.apk; } > laporan/info.txt 2>&1 || true
+          unzip -l app.apk > all.txt
+          sort -k1 -nr all.txt | head -80 > laporan/file_besar.txt
+          grep -E 'lib/|\.dex|assets/' all.txt | head -300 > laporan/isi.txt || true
+          $AAPT dump xmltree app.apk AndroidManifest.xml > laporan/manifest.txt 2>&1 || true
+          apktool d -f -o out app.apk > laporan/apktool.log 2>&1 || true
+          find out -name '*.smali' | sed 's#^out/##' | grep -vE '/(androidx|kotlin|kotlinx|android)/' | head -400 > laporan/kelas.txt || true
+      - name: Simpan laporan
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add laporan
+          git commit -m "Laporan analisa APK"
+          git push
