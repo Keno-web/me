@@ -1,0 +1,26 @@
+name: Repack APK GTA
+on:
+  workflow_dispatch:
+jobs:
+  repack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ubah, align, tanda tangan
+        run: |
+          set -e
+          curl -fSL -o app.apk https://github.com/Keno-web/me/releases/download/Gta/GTAV-androidfix-16.apk
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          F=assets/commandline.android.txt
+          unzip app.apk $F
+          printf '\n-cityDensity 0.3\n-frameLimit 1\n' >> $F
+          zip -d app.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.MF' || true
+          zip app.apk $F
+          $BT/zipalign -f 4 app.apk aligned.apk
+          export KS_PASS=$(openssl rand -hex 16)
+          keytool -genkeypair -keystore k.jks -alias k -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KS_PASS" -keypass "$KS_PASS" -dname CN=repack
+          $BT/apksigner sign --ks k.jks --ks-pass env:KS_PASS --out GTAV-repack.apk aligned.apk
+          $BT/apksigner verify GTAV-repack.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GTAV-repack
+          path: GTAV-repack.apk
